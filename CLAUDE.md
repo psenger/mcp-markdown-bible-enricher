@@ -80,6 +80,7 @@ Uses `rmcp` 3.13 with stdio and Streamable HTTP (`axum`) transports.
 | `BIBLE_VERSION` | `NRSVCE` | Translation used in Bible Gateway URLs |
 | `OBSIDIAN_FORMAT` | `[[{abbrev}-{chapter2}#v{verse}]]` | Placeholders: `{abbrev}`, `{chapter}`, `{chapter2}`, `{verse}` |
 | `INCLUDE_OBSIDIAN_LINKS` | `true` | Only `"false"` disables; any other value enables |
+| `BIBLE_ALLOWED_ROOTS` | *(unset)* | Optional path-separated allowlist for `bible_enrich_file`; fails closed if any entry cannot be canonicalized |
 
 ## Testing Conventions
 

@@ -1,7 +1,7 @@
 //! Configuration for Bible Enrichment MCP Server.
 //! Can be customized via environment variables.
 
-use std::env;
+use std::{env, path::PathBuf};
 
 pub const DEFAULT_BIBLE_VERSION: &str = "NRSVCE";
 pub const DEFAULT_OBSIDIAN_FORMAT: &str = "[[{abbrev}-{chapter2}#v{verse}]]";
@@ -11,6 +11,7 @@ pub struct Config {
     pub bible_version: String,
     pub obsidian_format: String,
     pub include_obsidian_links: bool,
+    pub allowed_roots: Vec<PathBuf>,
 }
 
 impl Default for Config {
@@ -19,6 +20,7 @@ impl Default for Config {
             bible_version: DEFAULT_BIBLE_VERSION.to_owned(),
             obsidian_format: DEFAULT_OBSIDIAN_FORMAT.to_owned(),
             include_obsidian_links: true,
+            allowed_roots: Vec::new(),
         }
     }
 }
@@ -39,10 +41,19 @@ pub fn load_config() -> Config {
         .map(|v| v != "false")
         .unwrap_or(true);
 
+    let allowed_roots = env::var_os("BIBLE_ALLOWED_ROOTS")
+        .map(|val| {
+            env::split_paths(&val)
+                .filter(|p| !p.as_os_str().is_empty())
+                .collect()
+        })
+        .unwrap_or_default();
+
     Config {
         bible_version,
         obsidian_format,
         include_obsidian_links,
+        allowed_roots,
     }
 }
 

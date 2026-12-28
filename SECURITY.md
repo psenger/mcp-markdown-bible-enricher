@@ -34,8 +34,17 @@ file content to external services.
 **In scope:**
 
 - **ReDoS** — crafted input that causes catastrophic backtracking in the enrichment regex passes
-- **Path traversal** — `bible_enrich_file` writing outside directories the caller intends
+- **Path traversal** — `bible_enrich_file` writing outside directories the caller intends (set `BIBLE_ALLOWED_ROOTS` to restrict file access to canonicalized root directories; relative paths and null bytes are always rejected)
 - **Dependency CVEs** — known vulnerabilities in direct runtime dependencies (`Cargo.toml` / `Cargo.lock`)
+
+## Supply-Chain Controls
+
+- **CI audits** — `cargo audit` and `cargo deny check advisories bans licenses sources` (`deny.toml`) run on every push, PR, and weekly cron schedule
+- **SBOM** — CycloneDX JSON SBOM (`bom.cdx.json`) generated via `cargo-cyclonedx` and uploaded as a CI artifact
+- **Locked/offline builds** — CI uses `--frozen` and the Docker build stage runs with `--network=none` after `cargo fetch --locked`
+- **Pinned inputs** — GitHub Actions pinned by commit SHA; Docker base images pinned by SHA256 digest
+- **Dependabot** — automated updates for `cargo`, `docker`, and `github-actions`
+- **Coverage gate** — CI enforces 95% line and function coverage via `cargo-llvm-cov`
 
 **Out of scope:**
 

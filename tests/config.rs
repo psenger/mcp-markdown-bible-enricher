@@ -6,6 +6,43 @@ fn default_config_values() {
     assert_eq!(config.bible_version, "NRSVCE");
     assert_eq!(config.obsidian_format, "[[{abbrev}-{chapter2}#v{verse}]]");
     assert!(config.include_obsidian_links);
+    assert!(config.allowed_roots.is_empty());
+}
+
+#[test]
+fn resolve_allowed_path_enforces_absolute_null_and_roots() {
+    use mcp_markdown_bible_enricher::server::resolve_allowed_path;
+    use std::path::PathBuf;
+
+    assert!(resolve_allowed_path("relative/file.md", &[], false).is_err());
+    assert!(resolve_allowed_path("/tmp/bad\0file.md", &[], false).is_err());
+
+    let root = tempfile::tempdir().unwrap();
+    let other = tempfile::tempdir().unwrap();
+    let allowed = root.path().join("note.md");
+    std::fs::write(&allowed, "John 3:16").unwrap();
+
+    // No allowlist: absolute path passes through
+    assert!(resolve_allowed_path(allowed.to_str().unwrap(), &[], true).is_ok());
+
+    let roots = vec![root.path().to_path_buf()];
+    // Existing input inside root
+    assert!(resolve_allowed_path(allowed.to_str().unwrap(), &roots, true).is_ok());
+    // New output inside root
+    let new_out = root.path().join("out.md");
+    assert!(resolve_allowed_path(new_out.to_str().unwrap(), &roots, false).is_ok());
+    // Existing output inside root
+    assert!(resolve_allowed_path(allowed.to_str().unwrap(), &roots, false).is_ok());
+    // Outside root rejected
+    let outside = other.path().join("secret.md");
+    std::fs::write(&outside, "secret").unwrap();
+    assert!(resolve_allowed_path(outside.to_str().unwrap(), &roots, true).is_err());
+    assert!(resolve_allowed_path(outside.to_str().unwrap(), &roots, false).is_err());
+    // Nonexistent input rejected
+    assert!(resolve_allowed_path(new_out.to_str().unwrap(), &roots, true).is_err());
+    // Misconfigured root fails closed
+    let bad_roots = vec![PathBuf::from("/nonexistent/allowed/root")];
+    assert!(resolve_allowed_path(allowed.to_str().unwrap(), &bad_roots, true).is_err());
 }
 
 #[test]

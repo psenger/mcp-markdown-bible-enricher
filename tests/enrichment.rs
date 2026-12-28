@@ -110,6 +110,7 @@ fn respects_custom_config() {
         bible_version: "ESV".to_owned(),
         obsidian_format: "[[Bible/{abbrev}/{chapter}#v{verse}]]".to_owned(),
         include_obsidian_links: true,
+        allowed_roots: Vec::new(),
     };
     let output = enrich_markdown_with_config("John 3:16", &config);
     assert!(output.contains("version=ESV"));
@@ -119,6 +120,7 @@ fn respects_custom_config() {
         bible_version: "NRSVCE".to_owned(),
         obsidian_format: "[[{abbrev}-{chapter2}#v{verse}]]".to_owned(),
         include_obsidian_links: false,
+        allowed_roots: Vec::new(),
     };
     let output = enrich_markdown_with_config("John 3:16 and Jude 9 and Isaiah 53", &no_obsidian);
     assert!(output.contains("[John 3:16]"));

@@ -1,3 +1,5 @@
+use std::path::{Path, PathBuf};
+
 use axum::Router;
 use rmcp::{
     ErrorData as McpError, RoleServer, ServerHandler,
@@ -16,7 +18,7 @@ use rmcp::{
 use schemars::JsonSchema;
 use serde::Deserialize;
 
-use crate::enrichment::enrich_markdown;
+use crate::{config::load_config, enrichment::enrich_markdown};
 
 const SERVER_NAME: &str = env!("CARGO_PKG_NAME");
 const SERVER_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -57,6 +59,61 @@ pub fn http_router(config: StreamableHttpServerConfig) -> Router {
     Router::new().route_service("/mcp", service)
 }
 
+/// Validate and resolve a file path for `bible_enrich_file`.
+///
+/// Rejects null bytes and relative paths. When `allowed_roots` is non-empty,
+/// canonicalizes each root (failing closed on error) and requires the resolved
+/// target path to live inside at least one allowed root.
+pub fn resolve_allowed_path(
+    raw: &str,
+    allowed_roots: &[PathBuf],
+    must_exist: bool,
+) -> Result<PathBuf, String> {
+    if raw.contains('\0') {
+        return Err("Path must not contain null bytes".to_owned());
+    }
+    let candidate = Path::new(raw);
+    if !candidate.is_absolute() {
+        return Err(format!("Path must be absolute: {raw}"));
+    }
+    if allowed_roots.is_empty() {
+        return Ok(candidate.to_path_buf());
+    }
+
+    let canonical_target = if must_exist {
+        candidate.canonicalize().map_err(|err| format!("{err}"))?
+    } else if candidate.exists() {
+        candidate.canonicalize().map_err(|err| format!("{err}"))?
+    } else {
+        let parent = candidate
+            .parent()
+            .ok_or_else(|| format!("Output path has no parent directory: {raw}"))?;
+        let file_name = candidate
+            .file_name()
+            .ok_or_else(|| format!("Output path has no file name: {raw}"))?;
+        parent
+            .canonicalize()
+            .map_err(|err| format!("{err}"))?
+            .join(file_name)
+    };
+
+    for root in allowed_roots {
+        let canonical_root = root.canonicalize().map_err(|err| {
+            format!(
+                "Invalid BIBLE_ALLOWED_ROOTS entry '{}': {err}",
+                root.display()
+            )
+        })?;
+        if canonical_target.starts_with(&canonical_root) {
+            return Ok(canonical_target);
+        }
+    }
+
+    Err(format!(
+        "Path is outside allowed roots (BIBLE_ALLOWED_ROOTS): {raw}"
+    ))
+}
+
 #[tool_router]
 impl BibleEnricherServer {
     #[tool(
@@ -86,7 +143,15 @@ impl BibleEnricherServer {
         &self,
         Parameters(request): Parameters<EnrichFileRequest>,
     ) -> CallToolResult {
-        let raw = match tokio::fs::read_to_string(&request.input_path).await {
+        let allowed_roots = load_config().allowed_roots;
+        let input_path = match resolve_allowed_path(&request.input_path, &allowed_roots, true) {
+            Ok(path) => path,
+            Err(err) => {
+                return CallToolResult::error(vec![ContentBlock::text(format!("Error: {err}"))]);
+            }
+        };
+
+        let raw = match tokio::fs::read_to_string(&input_path).await {
             Ok(content) => content,
             Err(err) => {
                 return CallToolResult::error(vec![ContentBlock::text(format!("Error: {err}"))]);
@@ -100,10 +165,22 @@ impl BibleEnricherServer {
             }
         };
 
-        let dest = request.output_path.unwrap_or(request.input_path);
+        let dest = match request.output_path {
+            Some(ref out) => match resolve_allowed_path(out, &allowed_roots, false) {
+                Ok(path) => path,
+                Err(err) => {
+                    return CallToolResult::error(vec![ContentBlock::text(format!(
+                        "Error: {err}"
+                    ))]);
+                }
+            },
+            None => input_path,
+        };
+
         match tokio::fs::write(&dest, enriched).await {
             Ok(()) => CallToolResult::success(vec![ContentBlock::text(format!(
-                "Enriched and saved to: {dest}"
+                "Enriched and saved to: {}",
+                dest.display()
             ))]),
             Err(err) => CallToolResult::error(vec![ContentBlock::text(format!("Error: {err}"))]),
         }
