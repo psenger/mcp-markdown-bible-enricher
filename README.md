@@ -7,9 +7,9 @@
 [![GitHub Release](https://img.shields.io/github/v/release/psenger/mcp-markdown-bible-enricher)](https://github.com/psenger/mcp-markdown-bible-enricher/releases)
 [![Catholic Bible](https://img.shields.io/badge/Catholic%20Bible-73%20books-green.svg)](https://github.com/psenger/mcp-markdown-bible-enricher#supported-books)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7+-blue)](https://www.typescriptlang.org/)
-[![Model Context Protocol](https://img.shields.io/badge/MCP-1.12.1-purple)](https://modelcontextprotocol.io/)
+[![Rust](https://img.shields.io/badge/Rust-1.100.1-orange)](https://www.rust-lang.org/)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED)](https://www.docker.com/)
+[![Model Context Protocol](https://img.shields.io/badge/MCP-2025--06--18-purple)](https://modelcontextprotocol.io/)
 [![Obsidian](https://img.shields.io/badge/Obsidian-compatible-7c3aed)](https://obsidian.md)
 
 [Quick Start](#quick-start) • [Installation](#installation) • [Usage](#usage) • [Configuration](#configuration) • [Contributing](#contributing) • [Changelog](#changelog)
@@ -51,19 +51,22 @@ Enrichment is **deterministic** — regex-based parsing with no LLM guessing inv
 
 ## Quick Start
 
+### Native binary
+
 ```bash
 git clone https://github.com/psenger/mcp-markdown-bible-enricher.git
 cd mcp-markdown-bible-enricher
-npm install
-npm run build
-npm run inspect
+cargo build --locked --release
+./target/release/mcp-markdown-bible-enricher --version
 ```
 
-In the MCP Inspector, call `bible_enrich_markdown` with:
+### Docker Compose (shared HTTP server)
 
+```bash
+docker compose up -d --build
 ```
-Genesis 1:1 says "In the beginning..."
-```
+
+The Streamable HTTP endpoint listens at `http://127.0.0.1:3000/mcp`.
 
 ---
 
@@ -71,9 +74,9 @@ Genesis 1:1 says "In the beginning..."
 
 ### Prerequisites
 
-- Node.js >= 18.0.0
+- Rust 1.100.1 (pinned via `rust-toolchain.toml`), or Docker
 
-### Claude Desktop
+### Claude Desktop (stdio)
 
 1. Locate your config file:
    - **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
@@ -86,8 +89,7 @@ Genesis 1:1 says "In the beginning..."
 {
   "mcpServers": {
     "mcp-markdown-bible-enricher": {
-      "command": "node",
-      "args": ["/absolute/path/to/mcp-markdown-bible-enricher/dist/index.js"]
+      "command": "/absolute/path/to/mcp-markdown-bible-enricher/target/release/mcp-markdown-bible-enricher"
     }
   }
 }
@@ -101,8 +103,7 @@ To set a custom Bible version or Obsidian format, add `env` to the config:
 {
   "mcpServers": {
     "mcp-markdown-bible-enricher": {
-      "command": "node",
-      "args": ["/absolute/path/to/mcp-markdown-bible-enricher/dist/index.js"],
+      "command": "/absolute/path/to/mcp-markdown-bible-enricher/target/release/mcp-markdown-bible-enricher",
       "env": {
         "BIBLE_VERSION": "NRSVCE",
         "OBSIDIAN_FORMAT": "[[Bible/{abbrev}/{chapter}#v{verse}]]"
@@ -114,8 +115,16 @@ To set a custom Bible version or Obsidian format, add `env` to the config:
 
 ### Claude Code CLI
 
+Stdio:
+
 ```bash
-claude mcp add --transport stdio mcp-markdown-bible-enricher -- node /absolute/path/to/mcp-markdown-bible-enricher/dist/index.js
+claude mcp add --transport stdio mcp-markdown-bible-enricher -- /absolute/path/to/mcp-markdown-bible-enricher/target/release/mcp-markdown-bible-enricher
+```
+
+HTTP (with `docker compose up -d --build` or `mcp-markdown-bible-enricher --http`):
+
+```bash
+claude mcp add --transport http mcp-markdown-bible-enricher http://127.0.0.1:3000/mcp
 ```
 
 With environment variables:
@@ -124,13 +133,13 @@ With environment variables:
 claude mcp add mcp-markdown-bible-enricher \
   -e BIBLE_VERSION=NRSVCE \
   -e 'OBSIDIAN_FORMAT=[[{abbrev}-{chapter2}#v{verse}]]' \
-  -- node /absolute/path/to/mcp-markdown-bible-enricher/dist/index.js
+  -- /absolute/path/to/mcp-markdown-bible-enricher/target/release/mcp-markdown-bible-enricher
 ```
 
 Use `--scope user` to install globally across all projects:
 
 ```bash
-claude mcp add --transport stdio --scope user mcp-markdown-bible-enricher -- node /absolute/path/to/mcp-markdown-bible-enricher/dist/index.js
+claude mcp add --transport stdio --scope user mcp-markdown-bible-enricher -- /absolute/path/to/mcp-markdown-bible-enricher/target/release/mcp-markdown-bible-enricher
 ```
 
 Verify:
@@ -146,8 +155,7 @@ Add to `.cursor/mcp.json`:
 ```json
 {
   "mcp-markdown-bible-enricher": {
-    "command": "node",
-    "args": ["/absolute/path/to/mcp-markdown-bible-enricher/dist/index.js"]
+    "command": "/absolute/path/to/mcp-markdown-bible-enricher/target/release/mcp-markdown-bible-enricher"
   }
 }
 ```
@@ -410,14 +418,14 @@ agent-os/
     ├── config/      # Config loading lifecycle, opt-out patterns
     ├── enrichment/  # Regex pass ordering, lookbehind guards, chapter inheritance
     ├── global/      # Cross-cutting principles (DRY, SOLID, TDD, etc.)
-    └── testing/     # Jest config module cache limitations
+    └── testing/     # Test conventions and config isolation
 ```
 
 When proposing changes to the codebase, consult the relevant standard in `agent-os/standards/` before writing code. The `enrichment/three-pass-ordering` standard, for example, explains why the regex pass order is fixed and must not change.
 
 ### CLAUDE.md
 
-`CLAUDE.md` at the project root provides Claude Code with project-specific guidance: TypeScript conventions, regex testing requirements, import extension rules, and the book-mapping schema. It is loaded automatically by Claude Code at the start of each session.
+`CLAUDE.md` at the project root provides Claude Code with project-specific guidance: Rust/Cargo commands, regex testing requirements, transport architecture, and the book-mapping schema. It is loaded automatically by Claude Code at the start of each session.
 
 ---
 
@@ -452,44 +460,43 @@ All tool errors are returned with `isError: true` and a user-readable message.
 ```
 mcp-markdown-bible-enricher/
 ├── src/
-│   ├── __tests__/    # unit tests
-│   ├── config.ts     # env var loading
-│   ├── index.ts      # MCP server entry point
-│   ├── enrichment.ts # core regex logic
-│   └── books.ts      # Bible book → abbreviation map
-├── agent-os/         # agentic specs and standards
-├── dist/             # compiled output (generated)
-├── CLAUDE.md         # Claude Code project guidance
-├── CONTRIBUTING.md   # contributor guide
-├── CHANGELOG.md      # release history
-└── package.json
+│   ├── lib.rs         # module exports
+│   ├── main.rs        # CLI & transport entry point (stdio / --http)
+│   ├── server.rs      # MCP tools & prompts (rmcp)
+│   ├── config.rs      # env var loading & link template formatting
+│   ├── enrichment.rs  # core 5-pass regex enrichment pipeline
+│   └── books.rs       # Bible book → abbreviation map
+├── tests/
+│   ├── books.rs       # book lookup tests
+│   ├── config.rs      # config & template tests
+│   ├── enrichment.rs  # regex pass, idempotency & frontmatter tests
+│   └── transports.rs  # stdio & Streamable HTTP integration tests
+├── agent-os/          # agentic specs and standards
+├── Dockerfile         # multi-stage Rust release image
+├── docker-compose.yml # shared HTTP service (and stdio profile)
+├── Cargo.toml         # crate manifest
+├── Cargo.lock         # locked dependencies
+├── rust-toolchain.toml
+├── CLAUDE.md          # Claude Code project guidance
+├── CONTRIBUTING.md    # contributor guide
+└── CHANGELOG.md       # release history
 ```
 
-### Scripts
+### Commands
 
 ```bash
-npm run build           # compile TypeScript
-npm run start           # run the compiled server
-npm run dev             # watch mode (tsx)
-npm run inspect         # MCP Inspector browser GUI
-npm test                # run tests
-npm run test:watch      # watch mode
-npm run test:coverage   # coverage report
-npm run lint            # ESLint
-npm run format          # Prettier
-npm run format:check    # check formatting without writing
-npm run clean           # remove dist/
+cargo build --locked                            # build debug binary
+cargo build --locked --release                  # build release binary
+cargo fmt --all                                 # format code
+cargo fmt --all --check                         # check formatting
+cargo clippy --locked --all-targets -- -D warnings  # lint
+cargo test --locked                             # run all tests
+docker compose build                            # build Docker image
 ```
-
-### TypeScript notes
-
-- Module system: ES Modules (`"type": "module"`)
-- Import extensions: always use `.js` in imports even though source files are `.ts` — required for Node16 module resolution
-- Target: ES2022, strict mode enabled
 
 ### Adding a new Bible book or alias
 
-See `agent-os/standards/books/` for the book-map conventions and `src/books.ts` for the implementation. The key rules are in `BOOK_MAP` key casing and the `singleChapter` flag.
+See `agent-os/standards/books/` for the book-map conventions and `src/books.rs` for the implementation. The key rules are in `BOOK_MAP` key casing and the `single_chapter` flag.
 
 ---
 
@@ -499,7 +506,7 @@ See `agent-os/standards/books/` for the book-map conventions and `src/books.ts` 
 <summary><b>Server not appearing in Claude Desktop</b></summary>
 
 1. Verify the path in `claude_desktop_config.json` is an absolute path
-2. Confirm the build succeeded: `npm run build`
+2. Confirm the build succeeded: `cargo build --locked --release`
 3. Check MCP logs via Help → Developer Tools in Claude Desktop
 4. Fully quit and restart Claude Desktop
 
@@ -546,10 +553,8 @@ iconv -f ISO-8859-1 -t UTF-8 input.md > output.md
 <summary><b>Build errors</b></summary>
 
 ```bash
-rm -rf node_modules package-lock.json
-npm install
-npm run clean
-npm run build
+cargo clean
+cargo build --locked --release
 ```
 
 </details>

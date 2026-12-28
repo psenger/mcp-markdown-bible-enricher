@@ -1,0 +1,20 @@
+services:
+  mcp-markdown-bible-enricher:
+    profiles: ["stdio"]
+    build: .
+    image: mcp-markdown-bible-enricher
+    stdin_open: true
+    tty: false
+
+  mcp-markdown-bible-enricher-http:
+    build: .
+    image: mcp-markdown-bible-enricher
+    command: ["--http"]
+    environment:
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:${BIBLE_MCP_HTTP_PORT:-3000}:3000"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
