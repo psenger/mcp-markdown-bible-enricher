@@ -461,6 +461,18 @@ async fn http_initializes_routes_sessions_and_terminates_them() {
                 .contains("[John 3:16]")
         );
 
+        let dir_as_input = rpc_http(
+            &app,
+            Some(&session),
+            call_tool(
+                10,
+                "bible_enrich_file",
+                json!({"input_path": temp.path().to_str().unwrap()}),
+            ),
+        )
+        .await;
+        assert_eq!(sse_payload(dir_as_input).await["result"]["isError"], true);
+
         let unknown_prompt = rpc_http(
             &app,
             Some(&session),

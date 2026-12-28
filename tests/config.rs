@@ -64,6 +64,11 @@ fn resolve_allowed_path_enforces_absolute_null_and_roots() {
     assert!(resolve_allowed_path(outside.to_str().unwrap(), &roots, false).is_err());
     // Nonexistent input rejected
     assert!(resolve_allowed_path(new_out.to_str().unwrap(), &roots, true).is_err());
+    // Output under nonexistent parent directory rejected
+    let missing_parent = root.path().join("no_such_dir").join("out.md");
+    assert!(resolve_allowed_path(missing_parent.to_str().unwrap(), &roots, false).is_err());
+    // Root path has no file name
+    assert!(resolve_allowed_path("/", &roots, false).is_err());
     // Misconfigured root fails closed
     let bad_roots = vec![PathBuf::from("/nonexistent/allowed/root")];
     assert!(resolve_allowed_path(allowed.to_str().unwrap(), &bad_roots, true).is_err());
