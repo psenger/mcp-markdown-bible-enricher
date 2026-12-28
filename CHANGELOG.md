@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-28
+
+### Changed
+- **BREAKING:** Ported the MCP server from Node.js/TypeScript to a single standalone Rust executable (`rmcp`, `axum`, `tokio`, `fancy-regex`) — eliminates the Node.js runtime and `node_modules` dependency tree (#80, #81)
+- Preserved all 73 Catholic Bible books (including deuterocanonical books and aliases), the 5-pass regex pipeline, YAML frontmatter protection, both MCP tools (`bible_enrich_markdown`, `bible_enrich_file`), both prompts (`bible_enrich_document`, `help`), and environment variable configuration (`BIBLE_VERSION`, `OBSIDIAN_FORMAT`, `INCLUDE_OBSIDIAN_LINKS`)
+- Updated documentation, PR/issue templates, and release skills for Cargo/Rust
+
+### Added
+- Optional Streamable HTTP transport (`--http`, serving `/mcp` on `MCP_BIND_ADDRESS` and `PORT`) alongside default stdio transport
+- Multi-stage `Dockerfile` (non-root, pinned SHA256 digests, offline build stage) and `docker-compose.yml`
+- Supply-chain and CI hardening: `cargo-audit`, `cargo-deny` (`deny.toml`), weekly scheduled audit, CycloneDX JSON SBOM artifact (`cargo-cyclonedx`), Dependabot for `cargo`/`docker`/`github-actions`, and 95% line & function coverage gate (`cargo-llvm-cov`)
+
+### Security
+- Added optional `BIBLE_ALLOWED_ROOTS` allowlist for `bible_enrich_file` (canonicalizes roots and fails closed on invalid entries); relative paths and null bytes are always rejected
+- Removed all 7 Dependabot alerts from the former Node.js dependency tree
+
 ## [0.3.1] - 2026-11-18
 
 ### Changed
@@ -80,7 +96,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Catechism of the Catholic Church (CCC) reference linking via Catholic Cross Reference
 - Environment variable configuration: `BIBLE_VERSION`, `OBSIDIAN_FORMAT`, `INCLUDE_OBSIDIAN_LINKS`
 
-[Unreleased]: https://github.com/psenger/mcp-markdown-bible-enricher/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/psenger/mcp-markdown-bible-enricher/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/psenger/mcp-markdown-bible-enricher/compare/v0.3.1...v1.0.0
 [0.3.1]: https://github.com/psenger/mcp-markdown-bible-enricher/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/psenger/mcp-markdown-bible-enricher/compare/v0.2.6...v0.3.0
 [0.2.6]: https://github.com/psenger/mcp-markdown-bible-enricher/compare/v0.2.5...v0.2.6
