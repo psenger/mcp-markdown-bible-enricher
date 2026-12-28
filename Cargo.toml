@@ -10,7 +10,7 @@ publish = false
 
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
-fancy-regex = "0.20"
+fancy-regex = "0.22"
 rmcp = { version = "3.13", default-features = false, features = ["macros", "server", "transport-io", "transport-streamable-http-server"] }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
