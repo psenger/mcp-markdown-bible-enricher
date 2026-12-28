@@ -24,9 +24,11 @@ Closes #<!-- issue number -->
 
 ## Checklist
 
-- [ ] `npm test` passes with no failures
+- [ ] `cargo fmt --all --check` passes
+- [ ] `cargo clippy --locked --all-targets -- -D warnings` passes
+- [ ] `cargo test --locked` passes with no failures
 - [ ] New or changed regex patterns tested against complex multi-verse references
-- [ ] If a new book or alias was added, `BOOK_MAP` key is lowercase and `lookupBook()` resolves it correctly
+- [ ] If a new book or alias was added, `BOOK_MAP` key is lowercase and `lookup_book()` resolves it correctly
 - [ ] If the enrichment pipeline changed, pass ordering was not altered without updating `agent-os/standards/enrichment/three-pass-ordering`
 - [ ] Commit messages follow Conventional Commits (`feat:`, `fix:`, `docs:`, etc.)
 

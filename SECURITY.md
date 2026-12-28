@@ -19,20 +19,23 @@ Include:
 
 - A clear description of the vulnerability and its potential impact
 - Steps to reproduce, including any crafted input that triggers the issue
-- The server version you tested (`version` field in `package.json`)
-- Your Node.js version (`node --version`)
+- The server version you tested (`mcp-markdown-bible-enricher --version` or `Cargo.toml`)
+- Your Rust toolchain version (`rustc --version`), or Docker image tag
 
 **Expected response time:** acknowledgement within 5 business days; resolution or status update within 30 days, depending on complexity.
 
 ## Scope
 
-This server runs locally over stdio. It processes Markdown text, generates URL strings, and reads/writes local files on behalf of the MCP client. It does not authenticate users, open network listeners, or transmit file content to external services.
+This server runs locally over stdio by default, or over loopback Streamable HTTP with `--http`
+(binding to `127.0.0.1:3000` by default). It processes Markdown text, generates URL strings, and
+reads/writes local files on behalf of the MCP client. It does not authenticate users or transmit
+file content to external services.
 
 **In scope:**
 
 - **ReDoS** — crafted input that causes catastrophic backtracking in the enrichment regex passes
 - **Path traversal** — `bible_enrich_file` writing outside directories the caller intends
-- **Dependency CVEs** — known vulnerabilities in direct runtime dependencies (`package.json` `dependencies`)
+- **Dependency CVEs** — known vulnerabilities in direct runtime dependencies (`Cargo.toml` / `Cargo.lock`)
 
 **Out of scope:**
 

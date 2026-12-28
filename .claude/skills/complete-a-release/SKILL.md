@@ -88,15 +88,15 @@ Pre-flight for completing release {VERSION}
 
 ## Step 3 — Verify the Release PR Was Merged
 
-Read the version from `package.json`:
+Read the version from `Cargo.toml`:
 
 ```bash
-node -e "const p = JSON.parse(require('fs').readFileSync('package.json','utf8')); console.log(p.version)"
+grep '^version = ' Cargo.toml | head -n 1 | sed 's/version = "\(.*\)"/\1/'
 ```
 
-Store as `PACKAGE_VERSION`. If `PACKAGE_VERSION` != `VERSION`, stop:
+Store as `CARGO_VERSION`. If `CARGO_VERSION` != `VERSION`, stop:
 
-> "package.json version is {PACKAGE_VERSION}, not {VERSION}.
+> "Cargo.toml version is {CARGO_VERSION}, not {VERSION}.
 > Has the release PR for {VERSION} been merged? Check that the correct PR was merged
 > into {DEFAULT_BRANCH} before running this command."
 
@@ -235,10 +235,10 @@ Do not delete the release branch automatically — leave that to the user.
 ## Behavioral Rules
 
 - Never run unless on the default branch with a clean, up-to-date working tree.
-- Never create the tag before verifying `package.json` and `CHANGELOG.md` both reflect `VERSION`.
+- Never create the tag before verifying `Cargo.toml` and `CHANGELOG.md` both reflect `VERSION`.
 - Never push the tag unless `git tag` succeeded cleanly.
 - Never create the GitHub release unless the tag push succeeded.
-- Never run `npm publish`.
+- Never run `cargo publish`.
 - If the GitHub release creation fails after the tag is pushed, report clearly:
   > "Tag v{VERSION} was pushed successfully. GitHub release creation failed: {error}.
   > You can create the release manually at: {REPO_URL}/releases/new?tag=v{VERSION}"
