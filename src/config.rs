@@ -27,21 +27,25 @@ impl Default for Config {
 
 /// Load configuration from environment variables with sensible defaults.
 pub fn load_config() -> Config {
-    let bible_version = env::var("BIBLE_VERSION")
-        .ok()
-        .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| DEFAULT_BIBLE_VERSION.to_owned());
+    load_config_from(|key| env::var_os(key))
+}
 
-    let obsidian_format = env::var("OBSIDIAN_FORMAT")
-        .ok()
-        .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| DEFAULT_OBSIDIAN_FORMAT.to_owned());
+/// Load configuration from an arbitrary environment lookup function.
+pub fn load_config_from(get_var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Config {
+    let get_str = |key: &str| {
+        get_var(key)
+            .and_then(|v| v.into_string().ok())
+            .filter(|v| !v.is_empty())
+    };
 
-    let include_obsidian_links = env::var("INCLUDE_OBSIDIAN_LINKS")
+    let bible_version =
+        get_str("BIBLE_VERSION").unwrap_or_else(|| DEFAULT_BIBLE_VERSION.to_owned());
+    let obsidian_format =
+        get_str("OBSIDIAN_FORMAT").unwrap_or_else(|| DEFAULT_OBSIDIAN_FORMAT.to_owned());
+    let include_obsidian_links = get_str("INCLUDE_OBSIDIAN_LINKS")
         .map(|v| v != "false")
         .unwrap_or(true);
-
-    let allowed_roots = env::var_os("BIBLE_ALLOWED_ROOTS")
+    let allowed_roots = get_var("BIBLE_ALLOWED_ROOTS")
         .map(|val| {
             env::split_paths(&val)
                 .filter(|p| !p.as_os_str().is_empty())

@@ -1,6 +1,30 @@
 use mcp_markdown_bible_enricher::config::{Config, format_obsidian_link};
 
 #[test]
+fn load_config_from_parses_defaults_and_overrides() {
+    use mcp_markdown_bible_enricher::config::load_config_from;
+    use std::{ffi::OsString, path::PathBuf};
+
+    let defaults = load_config_from(|_| None);
+    assert_eq!(defaults, Config::default());
+
+    let custom = load_config_from(|key| match key {
+        "BIBLE_VERSION" => Some(OsString::from("ESV")),
+        "OBSIDIAN_FORMAT" => Some(OsString::from("[[{abbrev} {chapter}:{verse}]]")),
+        "INCLUDE_OBSIDIAN_LINKS" => Some(OsString::from("false")),
+        "BIBLE_ALLOWED_ROOTS" => Some(OsString::from("/tmp/vault:/tmp/notes")),
+        _ => None,
+    });
+    assert_eq!(custom.bible_version, "ESV");
+    assert_eq!(custom.obsidian_format, "[[{abbrev} {chapter}:{verse}]]");
+    assert!(!custom.include_obsidian_links);
+    assert_eq!(
+        custom.allowed_roots,
+        vec![PathBuf::from("/tmp/vault"), PathBuf::from("/tmp/notes")]
+    );
+}
+
+#[test]
 fn default_config_values() {
     let config = Config::default();
     assert_eq!(config.bible_version, "NRSVCE");

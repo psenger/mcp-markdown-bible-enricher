@@ -395,6 +395,80 @@ async fn http_initializes_routes_sessions_and_terminates_them() {
         let err_response = sse_payload(missing_file).await;
         assert_eq!(err_response["result"]["isError"], true);
 
+        let relative_input = rpc_http(
+            &app,
+            Some(&session),
+            call_tool(
+                5,
+                "bible_enrich_file",
+                json!({"input_path": "relative/file.md"}),
+            ),
+        )
+        .await;
+        assert_eq!(sse_payload(relative_input).await["result"]["isError"], true);
+
+        let temp = tempfile::tempdir().unwrap();
+        let in_place = temp.path().join("in_place.md");
+        std::fs::write(&in_place, "Read John 3:16.").unwrap();
+
+        let relative_output = rpc_http(
+            &app,
+            Some(&session),
+            call_tool(
+                6,
+                "bible_enrich_file",
+                json!({
+                    "input_path": in_place.to_str().unwrap(),
+                    "output_path": "relative/out.md"
+                }),
+            ),
+        )
+        .await;
+        assert_eq!(
+            sse_payload(relative_output).await["result"]["isError"],
+            true
+        );
+
+        let bad_output_dir = rpc_http(
+            &app,
+            Some(&session),
+            call_tool(
+                7,
+                "bible_enrich_file",
+                json!({
+                    "input_path": in_place.to_str().unwrap(),
+                    "output_path": "/nonexistent/dir/out.md"
+                }),
+            ),
+        )
+        .await;
+        assert_eq!(sse_payload(bad_output_dir).await["result"]["isError"], true);
+
+        let overwrite = rpc_http(
+            &app,
+            Some(&session),
+            call_tool(
+                8,
+                "bible_enrich_file",
+                json!({"input_path": in_place.to_str().unwrap()}),
+            ),
+        )
+        .await;
+        assert!(tool_text(&sse_payload(overwrite).await).contains("Enriched and saved to:"));
+        assert!(
+            std::fs::read_to_string(&in_place)
+                .unwrap()
+                .contains("[John 3:16]")
+        );
+
+        let unknown_prompt = rpc_http(
+            &app,
+            Some(&session),
+            get_prompt(9, "does_not_exist", json!({})),
+        )
+        .await;
+        assert!(sse_payload(unknown_prompt).await["error"].is_object());
+
         let deleted = http(&app, Method::DELETE, "/mcp", Some(&session), Body::empty()).await;
         assert!(deleted.status().is_success());
         cancellation.cancel();
