@@ -1,6 +1,6 @@
 [package]
 name = "mcp-markdown-bible-enricher"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2024"
 description = "MCP server for Catholic Bible study. Enriches markdown with Bible Gateway links (NRSVCE), Obsidian wiki-links, and CCC Catechism references. Supports all 73 books of the Catholic Bible including 7 deuterocanonical books."
 license = "GPL-3.0"
